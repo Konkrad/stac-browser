@@ -279,8 +279,11 @@ export default class LocalApi {
       if (type.startsWith('MAP(')) {
         return `map_entries(${q}) AS ${q}`;
       }
-      if (name === 'geometry') {
-        return `CAST(${q} AS BLOB) AS ${q}`;
+      // WKB for wkbToGeoJSON. DuckDB up to 1.4 reads GeoParquet geometry (1.x and
+      // 2.0 files alike) as BLOB, already WKB; 1.5 reads it as GEOMETRY and
+      // rejects CAST(... AS BLOB), but has ST_AsWKB without the spatial extension.
+      if (name === 'geometry' && type.startsWith('GEOMETRY')) {
+        return `ST_AsWKB(${q}) AS ${q}`;
       }
       return q;
     }).join(', ');
